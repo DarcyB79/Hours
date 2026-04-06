@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monthly Tracker</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Arial,sans-serif;background:#f4f4f4;color:#111}
+  .topbar{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid #ddd;padding:10px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+  button{height:40px;padding:0 14px;border:1px solid #ccc;border-radius:8px;background:#fff;font-size:16px}
+  .month-label{min-width:180px;height:40px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px}
+  .wrap{max-width:700px;margin:0 auto;padding:10px}
+  .page{background:#fff;padding:10px;margin-bottom:12px;border-radius:12px;border:1px solid #ddd}
+  .page-title{font-size:20px;font-weight:700;text-align:center;margin:4px 0 10px 0}
+  .row{display:grid;grid-template-columns:40px 1fr 70px;gap:8px;margin-bottom:6px;align-items:center}
+  .date-box,.dow-box,.hours{
+    height:40px;border:1px solid #ccc;border-radius:8px;background:#fafafa;font-size:15px;
+  }
+  .date-box,.dow-box{display:flex;align-items:center;justify-content:center;font-weight:700}
+  .hours{background:#fff;padding:0 8px;text-align:center;width:100%}
+  @media print{
+    .topbar{display:none}
+    body{background:#fff}
+    .wrap{max-width:none;padding:0}
+    .page{border:none;border-radius:0;margin:0;padding:12mm;min-height:100vh;page-break-after:always}
+    .page:last-child{page-break-after:auto}
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <button id="prevMonth">◀</button>
+  <div class="month-label" id="monthLabel"></div>
+  <button id="nextMonth">▶</button>
+</div>
+
+<div class="wrap">
+  <div class="page">
+    <div class="page-title" id="page1Title"></div>
+    <div id="page1"></div>
+  </div>
+  <div class="page">
+    <div class="page-title" id="page2Title"></div>
+    <div id="page2"></div>
+  </div>
+</div>
+
+<script>
+const monthLabel=document.getElementById('monthLabel')
+const page1Title=document.getElementById('page1Title')
+const page2Title=document.getElementById('page2Title')
+const page1=document.getElementById('page1')
+const page2=document.getElementById('page2')
+const prevMonth=document.getElementById('prevMonth')
+const nextMonth=document.getElementById('nextMonth')
+
+const monthNames=['January','February','March','April','May','June','July','August','September','October','November','December']
+const dayNames=['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
+
+let current=new Date()
+let viewYear=current.getFullYear()
+let viewMonth=current.getMonth()
+
+function storageKey(year,month,day){
+  return `tracker-${year}-${month+1}-${day}`
+}
+
+function makeRow(year,month,day){
+  const date=new Date(year,month,day)
+
+  const row=document.createElement('div')
+  row.className='row'
+
+  const dateBox=document.createElement('div')
+  dateBox.className='date-box'
+  dateBox.textContent=day
+
+  const dowBox=document.createElement('div')
+  dowBox.className='dow-box'
+  dowBox.textContent=dayNames[date.getDay()]
+
+  const input=document.createElement('input')
+  input.className='hours'
+  input.type='text'
+  input.inputMode='decimal'
+  input.value=localStorage.getItem(storageKey(year,month,day)) || ''
+  input.addEventListener('input',()=>{
+    localStorage.setItem(storageKey(year,month,day),input.value)
+  })
+
+  row.appendChild(dateBox)
+  row.appendChild(dowBox)
+  row.appendChild(input)
+  return row
+}
+
+function render(){
+  const daysInMonth=new Date(viewYear,viewMonth+1,0).getDate()
+  monthLabel.textContent=`${monthNames[viewMonth]} ${viewYear}`
+  page1Title.textContent=`${monthNames[viewMonth]} 1-15`
+  page2Title.textContent=`${monthNames[viewMonth]} 16-${daysInMonth}`
+
+  page1.innerHTML=''
+  page2.innerHTML=''
+
+  for(let day=1; day<=15; day++){
+    page1.appendChild(makeRow(viewYear,viewMonth,day))
+  }
+  for(let day=16; day<=daysInMonth; day++){
+    page2.appendChild(makeRow(viewYear,viewMonth,day))
+  }
+}
+
+prevMonth.addEventListener('click',()=>{
+  viewMonth--
+  if(viewMonth<0){viewMonth=11; viewYear--}
+  render()
+})
+
+nextMonth.addEventListener('click',()=>{
+  viewMonth++
+  if(viewMonth>11){viewMonth=0; viewYear++}
+  render()
+})
+
+render()
+</script>
+</body>
+</html>
